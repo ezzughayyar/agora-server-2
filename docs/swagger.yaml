@@ -1,0 +1,451 @@
+basePath: /api/v1
+definitions:
+  health.DatabaseHealthStatus:
+    properties:
+      error:
+        type: string
+      response_time_ms:
+        type: integer
+      status:
+        type: string
+    type: object
+  health.HealthResponse:
+    properties:
+      database:
+        $ref: '#/definitions/health.DatabaseHealthStatus'
+      service:
+        type: string
+      status:
+        type: string
+      timestamp:
+        type: string
+    type: object
+  menu.CreateMenuItemRequest:
+    properties:
+      category:
+        enum:
+        - appetizer
+        - main
+        - dessert
+        - drink
+        - side
+        - fast food
+        type: string
+      description:
+        type: string
+      is_available:
+        type: boolean
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      price:
+        type: string
+    required:
+    - category
+    - name
+    - price
+    type: object
+  menu.MenuItemResponse:
+    properties:
+      category:
+        type: string
+      created_at:
+        type: string
+      deleted_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      is_available:
+        type: boolean
+      name:
+        type: string
+      price:
+        type: number
+      updated_at:
+        type: string
+    type: object
+  menu.UpdateMenuItemRequest:
+    properties:
+      category:
+        enum:
+        - appetizer
+        - main
+        - dessert
+        - drink
+        - side
+        - fast food
+        type: string
+      description:
+        type: string
+      is_available:
+        type: boolean
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      price:
+        type: string
+    type: object
+  response.ErrorResponse:
+    properties:
+      code:
+        type: integer
+      error:
+        type: string
+      message:
+        type: string
+    type: object
+  response.SuccessResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+    type: object
+  service.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  service.LoginResponse:
+    properties:
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/service.UserProfile'
+    type: object
+  service.UserProfile:
+    properties:
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+    type: object
+host: localhost:3000
+info:
+  contact:
+    email: support@agora-restaurant.com
+    name: API Support
+    url: https://agora-restaurant.com/support
+  description: A RESTful API for restaurant menu management
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: https://agora-restaurant.com/terms
+  title: Agora Restaurant Management API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates user and returns JWT token
+      parameters:
+      - description: Login credentials
+        in: body
+        name: credentials
+        required: true
+        schema:
+          $ref: '#/definitions/service.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.LoginResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Invalid credentials
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: User login
+      tags:
+      - Users
+  /auth/logout:
+    post:
+      description: Clears authentication cookies
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Logout successful
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+      summary: User logout
+      tags:
+      - Users
+  /auth/profile:
+    get:
+      description: Returns current user profile
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Profile retrieved
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.UserProfile'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get user profile
+      tags:
+      - Users
+  /health:
+    get:
+      description: Returns the basic health status of the service
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Service is healthy
+          schema:
+            $ref: '#/definitions/health.HealthResponse'
+      summary: Basic health check
+      tags:
+      - Health
+  /health/db:
+    get:
+      description: Returns the health status of the service including database connectivity
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Service and database are healthy
+          schema:
+            $ref: '#/definitions/health.HealthResponse'
+        "503":
+          description: Service is degraded (database issues)
+          schema:
+            $ref: '#/definitions/health.HealthResponse'
+      summary: Comprehensive health check
+      tags:
+      - Health
+  /menu-items:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all menu items with optional filtering by category, availability,
+        or search term
+      parameters:
+      - description: Filter by category (appetizer, main, dessert, drink, side, fast
+          food)
+        in: query
+        name: category
+        type: string
+      - description: Filter by availability (true/false)
+        in: query
+        name: available
+        type: boolean
+      - description: Include soft-deleted items (true/false)
+        in: query
+        name: include_deleted
+        type: boolean
+      - description: Search term to filter menu items
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu items retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/menu.MenuItemResponse'
+                  type: array
+              type: object
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Get all menu items
+      tags:
+      - Menu Items
+    post:
+      consumes:
+      - application/json
+      description: Creates a new menu item with the provided details
+      parameters:
+      - description: Menu item details
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/menu.CreateMenuItemRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Menu item created successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/menu.MenuItemResponse'
+              type: object
+        "400":
+          description: Invalid request format
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Create a new menu item
+      tags:
+      - Menu Items
+  /menu-items/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Soft deletes a menu item (can be restored) or permanently deletes
+        with force=true
+      parameters:
+      - description: Menu item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Permanently delete the item (true/false)
+        in: query
+        name: force
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item deleted successfully
+          schema:
+            $ref: '#/definitions/response.SuccessResponse'
+        "400":
+          description: Invalid menu item ID
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Menu item not found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Delete menu item
+      tags:
+      - Menu Items
+    get:
+      consumes:
+      - application/json
+      description: Retrieves a specific menu item by its ID
+      parameters:
+      - description: Menu item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item retrieved successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/menu.MenuItemResponse'
+              type: object
+        "400":
+          description: Invalid menu item ID
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Menu item not found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Get menu item by ID
+      tags:
+      - Menu Items
+    put:
+      consumes:
+      - application/json
+      description: Updates an existing menu item with the provided details
+      parameters:
+      - description: Menu item ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated menu item details
+        in: body
+        name: item
+        required: true
+        schema:
+          $ref: '#/definitions/menu.UpdateMenuItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Menu item updated successfully
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/menu.MenuItemResponse'
+              type: object
+        "400":
+          description: Invalid request format or menu item ID
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "404":
+          description: Menu item not found
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Update menu item
+      tags:
+      - Menu Items
+schemes:
+- http
+- https
+swagger: "2.0"
